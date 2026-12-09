@@ -36,7 +36,7 @@ from detective.seed_data import ensure_seed_data
 
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 
-app = Flask(__name__, static_folder=STATIC_DIR, static_url_path="/static")
+app = Flask(__name__, static_folder=STATIC_DIR, static_url_path="")
 CORS(app)
 
 init_db()
