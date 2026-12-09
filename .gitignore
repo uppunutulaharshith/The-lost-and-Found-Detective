@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+tracemind.db
+.env
+static/uploads/proof_*.png
+static/uploads/upload_*

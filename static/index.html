@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusTrace — The Lost &amp; Found Detective</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <header class="topbar">
+    <div class="brand" onclick="app.navigate('dashboard')">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="M21 21l-4.35-4.35"></path>
+          <circle cx="11" cy="11" r="2.5" fill="currentColor"></circle>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">CampusTrace <span class="accent-cyan">AI</span></div>
+        <div class="brand-sub">The Lost &amp; Found Detective • 4-Agent Autonomous Platform</div>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="btn btn-lost" onclick="app.openReportModal('lost')">
+        <span>+ Report Lost</span>
+      </button>
+      <button class="btn btn-found" onclick="app.openReportModal('found')">
+        <span>+ Report Found</span>
+      </button>
+      <button class="btn btn-ghost" id="btn-sweep" onclick="app.runSweep()" title="Run Autonomous Cross-Modal Sweep">
+        <span class="pulse-dot"></span>
+        <span>Run AI Sweep</span>
+      </button>
+      <button class="btn btn-ghost btn-sm" onclick="app.openArchitectureModal()" title="View 4-Agent Architecture & Prompt Templates">
+        <span>🧠 Agent Architecture &amp; Prompts</span>
+      </button>
+      <button class="btn btn-icon" onclick="app.navigate('notifications')" title="Notifications & Dispatch Log">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+        </svg>
+        <span class="badge-count hidden" id="notif-badge">0</span>
+      </button>
+      <button class="btn btn-icon" id="btn-theme" onclick="app.toggleTheme()" title="Toggle Dark / Light Mode">🌙</button>
+      <button class="btn btn-icon" onclick="app.openSettings()" title="AI Engine & Demo Controls">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <nav class="subnav">
+    <div class="nav-tabs">
+      <button class="nav-tab active" data-tab="dashboard" onclick="app.navigate('dashboard')">Command Center</button>
+      <button class="nav-tab" data-tab="cases" onclick="app.navigate('cases')">Case Board</button>
+      <button class="nav-tab" data-tab="workbench" onclick="app.navigate('workbench')">Investigation Workbench</button>
+      <button class="nav-tab" data-tab="notifications" onclick="app.navigate('notifications')">Dispatch &amp; Alerts</button>
+    </div>
+    <div class="engine-pill" id="engine-status">
+      <span class="dot-online"></span>
+      <span>CV + NLP + Spatio-Temporal Engine Active</span>
+    </div>
+  </nav>
+
+  <main class="container" id="main-content">
+    <!-- Rendered dynamically by app.js -->
+  </main>
+
+  <!-- Report Lost / Found Modal -->
+  <div class="modal-backdrop hidden" id="report-modal">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <h2 id="report-modal-title">Report Lost Item</h2>
+          <p class="muted" id="report-modal-sub">Forensics &amp; Intake Agent will extract visual &amp; semantic clues and autonomously scan for matches.</p>
+        </div>
+        <button class="btn-close" onclick="app.closeModal('report-modal')">&times;</button>
+      </div>
+
+      <div class="preset-bar" id="demo-preset-bar"></div>
+
+      <form id="report-form" onsubmit="app.submitReport(event)">
+        <input type="hidden" id="f-report-type" value="lost" />
+        <div class="form-grid">
+          <div class="form-col">
+            <label>Item Photo (OpenCV Visual Fingerprinting)</label>
+            <div class="dropzone" id="image-dropzone" onclick="document.getElementById('f-image-input').click()">
+              <input type="file" id="f-image-input" accept="image/*" class="hidden" onchange="app.handleImageSelect(event)" />
+              <img id="f-image-preview" class="hidden" alt="Preview" />
+              <div id="f-drop-placeholder">
+                <div class="drop-icon">📷</div>
+                <div>Click or drop item image here</div>
+                <small class="muted">PNG / JPG • Extracted via OpenCV HSV + ORB + dHash</small>
+              </div>
+            </div>
+
+            <label class="mt-12">Item Title *</label>
+            <input type="text" id="f-title" required placeholder="e.g., Matte Black Sony WH-1000XM5 Headphones" />
+
+            <label class="mt-12">Category</label>
+            <select id="f-category">
+              <option value="Auto">Auto-Detect (Recommended)</option>
+              <option value="Electronics">Electronics</option>
+              <option value="Bags &amp; Wallets">Bags &amp; Wallets</option>
+              <option value="Keys &amp; Cards">Keys &amp; Cards</option>
+              <option value="Accessories">Accessories</option>
+              <option value="Documents">Documents</option>
+              <option value="Other">Other</option>
+            </select>
+
+            <label class="mt-12">Detailed Description *</label>
+            <textarea id="f-description" rows="3" required placeholder="Brand, color, material, visible marks, where you had it..."></textarea>
+
+            <div id="vault-field-wrap" class="vault-box hidden">
+              <label>🔒 Detective Vault — Hidden Verification Clues (Private)</label>
+              <textarea id="f-vault" rows="2" placeholder="Separate clues with semicolons, e.g. lockscreen photo; cash amount inside; sticker location; engraved initials"></textarea>
+              <small>Only the Ownership Interrogator Agent sees this to verify the true owner.</small>
+            </div>
+          </div>
+
+          <div class="form-col">
+            <label>Campus / City Zone *</label>
+            <select id="f-location-select" onchange="app.onZoneSelectChange()"></select>
+            <input type="text" id="f-custom-location" class="hidden mt-8" placeholder="Type any campus, city, or street location..." />
+            <div class="mini-map-hint">Click a landmark pin OR click anywhere on the map to drop a custom pin:</div>
+            <div id="modal-mini-map" class="mini-map-wrap"></div>
+
+            <label class="mt-12">Exact Spot / Landmark</label>
+            <input type="text" id="f-location-detail" placeholder="e.g., 2nd Floor Study Table 4" />
+
+            <label class="mt-12">Date &amp; Time Lost/Found *</label>
+            <input type="datetime-local" id="f-event-time" required />
+
+            <div class="two-col mt-12">
+              <div>
+                <label>Your Name *</label>
+                <input type="text" id="f-reporter-name" required placeholder="Alex Verma" />
+              </div>
+              <div>
+                <label>Email or Phone *</label>
+                <input type="text" id="f-reporter-contact" required placeholder="alex@campus.edu" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" onclick="app.closeModal('report-modal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="f-submit-btn">
+            <span>Submit &amp; Deploy Detective Agents</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Agent Architecture & Prompts Modal -->
+  <div class="modal-backdrop hidden" id="arch-modal">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <h2>4-Agent Autonomous Architecture &amp; Prompt Templates</h2>
+          <p class="muted">Aurora University &amp; NIAT • Lost &amp; Found Detective Pipeline</p>
+        </div>
+        <button class="btn-close" onclick="app.closeModal('arch-modal')">&times;</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-col">
+          <div class="signal-card">
+            <div class="signal-head"><span>1. Vision &amp; Forensics Intake Agent</span><span class="accent-cyan">detective/vision.py</span></div>
+            <p class="muted">Extracts OpenCV HSV color histograms, ORB structural keypoints, 64-bit dHash, and dominant RGB palettes. NLP entity extractor tags brands/colors/markers while sealing private finder clues in the <strong>Detective Vault</strong>.</p>
+          </div>
+          <div class="signal-card mt-12">
+            <div class="signal-head"><span>2. Spatio-Temporal &amp; CV Matcher Agent</span><span class="accent-cyan">detective/geo_time.py</span></div>
+            <p class="muted">Fuses 4 signals (Visual 34%, Semantic NLP 36%, Haversine Geo 15%, Temporal 15%), flags brand/time anomalies, and generates side-by-side <strong>OpenCV Forensic Keypoint Proof</strong> images.</p>
+          </div>
+          <div class="signal-card mt-12">
+            <div class="signal-head"><span>3. Ownership Interrogator Agent</span><span class="accent-cyan">detective/nlp.py</span></div>
+            <p class="muted">Generates 3 non-leading verification questions from sealed Detective Vault clues, grades claimant responses, blocks imposters (&lt;45% → REJECTED), and approves true owners (≥72% → VERIFIED).</p>
+          </div>
+          <div class="signal-card mt-12">
+            <div class="signal-head"><span>4. Recovery &amp; Dispatch Agent</span><span class="accent-cyan">detective/agents.py</span></div>
+            <p class="muted">Dispatches Push/Email/SMS alerts, routes to the nearest Safe Handoff Hub, issues a <strong>Digital Recovery Pass</strong> (<code>TM-XXXX</code>, Pickup PIN, QR code), and tracks dual handover confirmation.</p>
+          </div>
+        </div>
+        <div class="form-col">
+          <label>Structured JSON Prompt Template (Ownership Interrogator)</label>
+          <pre style="background:rgba(7,11,20,0.9);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:0.76rem;color:#cbd5e1;overflow-x:auto;white-space:pre-wrap;line-height:1.45">{
+  "role": "Lost &amp; Found Ownership Verification Detective",
+  "context": {
+    "found_item_title": "&lt;title&gt;",
+    "public_description": "&lt;description&gt;",
+    "detective_vault_secrets": "[SEALED_GROUND_TRUTH]"
+  },
+  "qa_pairs": [
+    {
+      "question": "&lt;non_leading_question_i&gt;",
+      "secret_ground_truth": "&lt;vault_clue_i&gt;",
+      "claimant_answer": "&lt;user_input_i&gt;"
+    }
+  ],
+  "output_schema": {
+    "confidence": "0..100",
+    "overall_verdict": "VERIFIED | NEEDS_MORE_INFO | REJECTED",
+    "reasoning": "string",
+    "per_question": [{ "score": "0..100", "note": "string" }]
+  }
+}</pre>
+          <div class="vault-box mt-12">
+            <label>🔒 Anti-Fraud &amp; Privacy Guardrails</label>
+            <small>Public API responses strictly mask <code>vault_secrets</code> as <code>[PROTECTED BY DETECTIVE VAULT]</code> and strip <code>expected_clues</code> from question payloads so imposters cannot inspect answers.</small>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" onclick="app.closeModal('arch-modal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop hidden" id="settings-modal">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <div>
+          <h2>Detective Engine &amp; Demo Settings</h2>
+          <p class="muted">Works 100% locally with OpenCV + NLP. Optionally add a Gemini key for LLM grading.</p>
+        </div>
+        <button class="btn-close" onclick="app.closeModal('settings-modal')">&times;</button>
+      </div>
+      <div class="settings-body">
+        <label>Optional Gemini API Key</label>
+        <input type="password" id="s-gemini-key" placeholder="AIza... (optional)" />
+        <small class="muted" id="s-gemini-status"></small>
+        <div class="modal-footer mt-16">
+          <button class="btn btn-danger-outline" onclick="app.resetDemo()">Reset Demo Dataset</button>
+          <button class="btn btn-primary" onclick="app.saveSettings()">Save Settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-stack" id="toast-stack"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
