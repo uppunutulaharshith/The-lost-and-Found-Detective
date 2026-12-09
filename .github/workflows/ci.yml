@@ -1,0 +1,31 @@
+name: CampusTrace CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Compile Python modules
+        run: python -m py_compile app.py test_e2e.py detective/db.py detective/agents.py detective/vision.py detective/nlp.py detective/geo_time.py detective/gemini_client.py detective/seed_data.py
+
+      - name: Run End-to-End Test Suite
+        run: python test_e2e.py
